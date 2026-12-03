@@ -1,5 +1,5 @@
 /* Finanzas Laburo — offline-first cache-first */
-const CACHE = 'finanzas-laburo-v27';
+const CACHE = 'finanzas-laburo-v28';
 const ASSETS = [
   './',
   './index.html',

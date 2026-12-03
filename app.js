@@ -265,9 +265,10 @@
     const prevBal = Math.round(monthBalanceOf(py, pm) * 100) / 100;
     const existing = state.movements.find((mv) => mv.carryover && (mv.date || '').startsWith(key));
 
+    // Pasa también en negativo: el mes arranca con «Ingreso <mes>» en menos.
     if (existing) {
       if (existing.edited) return false;
-      if (prevBal <= 0) {
+      if (prevBal === 0) {
         state.movements = state.movements.filter((x) => x.id !== existing.id);
         return true;
       }
@@ -278,7 +279,7 @@
       return true;
     }
 
-    if (prevBal <= 0) return false;
+    if (prevBal === 0) return false;
     const now = new Date().toISOString();
     state.movements.push({
       id: uid(),
@@ -491,7 +492,8 @@
   // ─── CRUD movements ────────────────────────────────────────
   function upsertMovement(data, existingId = null) {
     const amount = Number(data.amount);
-    if (!Number.isFinite(amount) || amount <= 0) {
+    const esPaseDeSaldo = Boolean(existingId && state.movements.find((x) => x.id === existingId)?.carryover);
+    if (!Number.isFinite(amount) || (esPaseDeSaldo ? amount === 0 : amount <= 0)) {
       toast('Ingresá un monto válido');
       return false;
     }
@@ -843,7 +845,7 @@
         <form id="move-form" class="space-y-4" data-type="income" data-id="${m ? m.id : ''}">
           <div>
             <label class="block text-xs text-white/50 mb-1">Monto</label>
-            <input name="amount" type="number" min="0.01" step="0.01" required inputmode="decimal" value="${escapeAttr(amount)}"
+            <input name="amount" type="number" ${m?.carryover ? '' : 'min="0.01" '}step="0.01" required inputmode="decimal" value="${escapeAttr(amount)}"
               class="w-full bg-void/60 border border-neon/30 rounded-xl px-3 py-3 text-lg tabular-nums focus:outline-none focus:border-neon" placeholder="0" />
           </div>
           <div>
@@ -1535,7 +1537,7 @@
     let saldo = 0;
     for (const m of movs) {
       saldo += m.type === 'income' ? Number(m.amount) || 0 : -(Number(m.amount) || 0);
-      if (saldo < 0) {
+      if (saldo < 0 && m.type === 'expense') {
         avisos.push({ id: null, texto: 'El saldo queda en negativo el ' + ddmm(m.date) + ' (' + money(saldo) + '): ¿falta cargar una entrada?' });
         break;
       }
