@@ -42,7 +42,7 @@
     teamCategories: DEFAULT_TEAM_CATEGORIES(),
     movements: [],
     // { id, type:'income'|'expense', amount, date:'YYYY-MM-DD',
-    //   from?, what?, familyId?, sipi?, sipis?, teamCategoryId?, carryover?,
+    //   from?, what?, familyId?, sipi?, sipis?, teamCategoryId?, carryover?, giro?,
     //   note, createdAt, updatedAt, edited }
     auditLog: [],
     seenSipiSuggestion: false
@@ -536,7 +536,8 @@
       teamCategoryId,
       sipis: moveSipis,
       sipi: moveSipis[0] || '',
-      note: String(data.note || '').trim()
+      note: String(data.note || '').trim(),
+      ...(type === 'expense' ? { giro: Boolean(data.giro) } : {})
     };
 
     if (payload.familyId) {
@@ -895,6 +896,12 @@
             ${familyOptions(moveGroupValue(m))}
           </select>
         </div>
+        <div>
+          <label class="flex items-center gap-2.5 bg-void/60 border border-violet/30 rounded-xl px-3 py-2.5 text-sm text-white/85 cursor-pointer select-none hover:border-violet-light/60 transition">
+            <input type="checkbox" name="giro" class="w-4 h-4 rounded accent-violet-light cursor-pointer shrink-0 opacity-80" ${m?.giro === true ? 'checked' : ''} />
+            <span>Es un giro (falta la factura)</span>
+          </label>
+        </div>
         <div id="sipi-slot">${sipiFieldHtml(moveGroupValue(m), m?.sipis || m?.sipi)}</div>
         <div>
           <label class="block text-xs text-white/50 mb-1">Día (fecha del movimiento)</label>
@@ -1001,7 +1008,8 @@
         familyId: fd.get('familyId'),
         sipi: sipis[0] || fd.get('sipi') || '',
         sipis,
-        note: fd.get('note')
+        note: fd.get('note'),
+        giro: moveType === 'expense' ? fd.has('giro') : false
       }, form.dataset.id || null);
       if (ok) closeModal();
     });
@@ -1130,6 +1138,7 @@
   // ─── Render ────────────────────────────────────────────────
   function moveRowHtml(m) {
     const isIn = m.type === 'income';
+    const isGiro = !isIn && m.giro === true;
     const color = isIn ? 'text-neon' : 'text-rose';
     const sign = isIn ? '+' : '−';
     const title = isIn ? (m.from || 'Entrada') : (m.what || 'Gasto');
@@ -1141,8 +1150,12 @@
     const dot = dotColor
       ? `<span class="inline-block w-2 h-2 rounded-full mr-1" style="background:${dotColor}"></span>`
       : '';
+    const rowTone = isGiro ? 'bg-amber-400/10 border-amber-400/50' : 'bg-void/40 border-white/5';
+    const giroBadge = isGiro
+      ? '<span class="inline-block mt-1 px-1.5 py-0.5 rounded-md bg-amber-400/15 border border-amber-400/40 text-[10px] font-medium text-amber-300">giro · falta factura</span>'
+      : '';
     return `
-      <li class="rounded-xl bg-void/40 px-3 py-2.5 border border-white/5 flex items-center gap-2">
+      <li class="rounded-xl ${rowTone} px-3 py-2.5 border flex items-center gap-2">
         <button type="button" data-edit-move="${m.id}" class="flex-1 min-w-0 text-left">
           <div class="flex justify-between gap-2">
             <p class="text-sm font-medium truncate">${escapeHtml(title)}</p>
@@ -1152,6 +1165,7 @@
             ${dot}${escapeHtml(sub)} · ${formatDate(m.date)}
             ${m.edited ? ' · <span class="text-amber-300">editado</span>' : ''}
           </p>
+          ${giroBadge}
         </button>
       </li>
     `;
